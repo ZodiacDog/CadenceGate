@@ -1,0 +1,13 @@
+# Rust build output
+rust/target/
+# Python caches
+__pycache__/
+*.pyc
+.ruff_cache/
+# Local verification logs (regenerate with ./verify_all.sh; CI is the public record)
+verification/
+# Editor / OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/

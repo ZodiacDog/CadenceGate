@@ -1,0 +1,14 @@
+# ═══════════════════════════════════════════════════════════════
+# CadenceGate v1 · gate-node liveness heartbeat
+#
+# Each gate node sends this frame to its peers every few seconds.
+# It uses the SCRAWL Idioms 1.0 phrase "Heartbeat at Cafe" (one
+# LEX_CALL instruction): derive the identity chain, verify it and
+# yield 1 when the node is alive and authentic.
+#
+# Author: Michael L. McKnight (ML) · ML Innovations Research Lab · 2026
+# Contact: ml.innovations.research.lab@gmail.com · MIT License
+# https://github.com/ZodiacDog/CadenceGate · contributor: Korg (AI assistant)
+# ═══════════════════════════════════════════════════════════════
+
+lex.call("Heartbeat at Cafe", seed=0xCAFE, depth=16)

@@ -1,0 +1,12 @@
+# CadenceGate: https://github.com/ZodiacDog/CadenceGate (MIT) · Michael L. McKnight, ML Innovations Research Lab
+# Code Cleaner settings for this project (read by `code-cleaner analyze`).
+# The local modules below are imported by the tests and interop suite via sys.path.
+[tool.code-cleaner]
+exclude = ["rust/target/*", "scrawl/frames/*"]
+known-modules = ["gate", "sequencer", "server", "bench", "cli", "backend"]
+fail-on = "medium"
+
+[tool.ruff]
+# Python 3.10 is supported: there asyncio.TimeoutError is not the builtin TimeoutError.
+target-version = "py310"
+line-length = 120

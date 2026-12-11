@@ -1,0 +1,83 @@
+{
+  "implementation": "python",
+  "python": "3.13.5",
+  "machine": "x86_64",
+  "cpus": 8,
+  "date": "2026-12-11 16:20 CST",
+  "hmac": {
+    "token_verify_us": 4.264440650003962,
+    "token_mint_us": 2.026849134999793,
+    "challenge_mint_us": 2.8702194601646625,
+    "samples": 200000
+  },
+  "pow": [
+    {
+      "bits": 12,
+      "trials": 40,
+      "expected_hashes": 4096,
+      "mean_hashes": 4407.05,
+      "solve_ms_mean": 2.4382753723330097,
+      "solve_ms_median": 1.627007506613154,
+      "solve_ms_max": 7.064646008075215,
+      "verify_us": 6.375908449263079,
+      "asymmetry": 382.42007264311064
+    },
+    {
+      "bits": 16,
+      "trials": 20,
+      "expected_hashes": 65536,
+      "mean_hashes": 88201.2,
+      "solve_ms_mean": 48.684016600600444,
+      "solve_ms_median": 33.607959499931894,
+      "solve_ms_max": 139.79203799681272,
+      "verify_us": 6.2534030235838145,
+      "asymmetry": 7785.203738987499
+    },
+    {
+      "bits": 18,
+      "trials": 10,
+      "expected_hashes": 262144,
+      "mean_hashes": 466212.4,
+      "solve_ms_mean": 257.98801469936734,
+      "solve_ms_median": 191.11911350046284,
+      "solve_ms_max": 914.6253799990518,
+      "verify_us": 6.212896599754458,
+      "asymmetry": 41524.59493846451
+    }
+  ],
+  "tarpit": {
+    "idle_rss_kib": 26892,
+    "profile": "fixed:1000",
+    "server": "python",
+    "rows": [
+      {
+        "connections": 100,
+        "rss_kib": 27668,
+        "server_cpu_pct": 0.19995013079778137,
+        "hold_s": 5.0,
+        "kib_per_conn": 7.76
+      },
+      {
+        "connections": 500,
+        "rss_kib": 30496,
+        "server_cpu_pct": 1.3998275558043771,
+        "hold_s": 5.0,
+        "kib_per_conn": 7.208
+      },
+      {
+        "connections": 1000,
+        "rss_kib": 34284,
+        "server_cpu_pct": 2.399475725590053,
+        "hold_s": 5.0,
+        "kib_per_conn": 7.392
+      },
+      {
+        "connections": 2000,
+        "rss_kib": 43012,
+        "server_cpu_pct": 4.999529789231541,
+        "hold_s": 5.0,
+        "kib_per_conn": 8.06
+      }
+    ]
+  }
+}

@@ -1,0 +1,136 @@
+# CadenceGate CI: Python 3.10-3.13, ruff, Rust test + release build, Python<->Rust interop,
+# the side-by-side attack demo (smoke), SCRAWL with the real rosetta compiler, and Code Cleaner.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SCRAWL_TAG: v1.4.0
+  # Code Cleaner main at the commit used for this release's audit.
+  CODE_CLEANER_REF: 5b0e4c0fe0062dc8ee64bdd165a66c294255784c
+  CARGO_TERM_COLOR: always
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (stdlib only, dev mode)
+        working-directory: python
+        run: python -X dev -m unittest discover -s tests -v
+
+  lint:
+    name: ruff + Code Cleaner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install rosetta (prebuilt SCRAWL release, checksum verified)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="rosetta-${SCRAWL_TAG}-x86_64-unknown-linux-gnu"
+          gh release download "$SCRAWL_TAG" -R ZodiacDog/SCRAWL-v1.1 -p "$name.tar.gz" -p SHA256SUMS -D "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && sha256sum -c SHA256SUMS --ignore-missing && tar xzf "$name.tar.gz"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: Install ruff and Code Cleaner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff "code-cleaner @ git+https://github.com/ZodiacDog/Code-Cleaner@${CODE_CLEANER_REF}"
+      - name: ruff
+        run: ruff check python interop scrawl/policy_check.py demo
+      - name: Code Cleaner gate (Python + SCRAWL, fail on medium or worse)
+        run: code-cleaner analyze python interop demo scrawl
+      - name: Code Cleaner whole project (report; Rust has a known 1.4.0 false positive, see README)
+        run: code-cleaner analyze . --fail-on none
+
+  rust:
+    name: Rust test + release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo test (warnings are errors)
+        working-directory: rust
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo test
+      - name: cargo build --release
+        working-directory: rust
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadencegate-linux-x86_64
+          path: rust/target/release/cadencegate
+          retention-days: 7
+
+  interop-demo:
+    name: Interop + side-by-side demo
+    needs: rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v5
+        with:
+          name: cadencegate-linux-x86_64
+          path: rust/target/release
+      - run: chmod +x rust/target/release/cadencegate
+      - name: Python <-> Rust interop tests
+        working-directory: interop
+        run: python -m unittest -v test_interop.py
+      - name: Side-by-side demo, Rust gate (smoke, 1 s per attack)
+        run: python demo/side_by_side_demo.py --seconds 1 --no-write
+      - name: Side-by-side demo, Python gate (smoke, 1 s per attack)
+        run: python demo/side_by_side_demo.py --engine python --seconds 1 --no-write
+      - name: No orphan processes
+        run: |
+          if pgrep -af "backend.py|cadencegate serve|cli.py serve|--role attacker"; then exit 1; fi
+
+  scrawl:
+    name: SCRAWL policy (rosetta 1.4.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install rosetta (prebuilt SCRAWL release, checksum verified)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="rosetta-${SCRAWL_TAG}-x86_64-unknown-linux-gnu"
+          gh release download "$SCRAWL_TAG" -R ZodiacDog/SCRAWL-v1.1 -p "$name.tar.gz" -p SHA256SUMS -D "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && sha256sum -c SHA256SUMS --ignore-missing && tar xzf "$name.tar.gz"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: Compile, run, round-trip and policy-check the SCRAWL programs
+        working-directory: scrawl
+        run: |
+          rosetta --version
+          python policy_check.py
+      - name: Compiled frames in the repo match a fresh compile
+        run: git diff --exit-code scrawl/frames

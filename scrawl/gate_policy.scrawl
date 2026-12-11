@@ -1,0 +1,55 @@
+# ═══════════════════════════════════════════════════════════════
+# CadenceGate v1 · routing policy in SCRAWL (ROSETTA v1.4)
+#
+# The Python or Rust gate does the cryptography (HMAC token check,
+# PoW signature + work check). It hands the verdicts to this program
+# as four input registers, and the program decides the route:
+#
+#   R1 = token valid          R3 = decoy path requested
+#   R2 = PoW solution valid   R4 = client over the failure limit
+#
+#   yields R10:  1 = fast path   2 = PoW pass
+#                3 = tarpit      4 = send a challenge (401)
+#
+# Precedence is the same as python/server.py and rust/src/server.rs:
+# decoy -> tarpit, too many failures -> tarpit, token, PoW, challenge.
+#
+# SCRAWL has no immediate load, so an input is set to 1 with
+# compare-and-swap (R9 receives the CAS success flag).
+#
+# This copy sets R2 = 1 (a client that solved its challenge); it yields 2.
+# policy_check.py renders and runs all scenarios against the real gate.
+#
+# Author: Michael L. McKnight (ML) · ML Innovations Research Lab · 2026
+# Contact: ml.innovations.research.lab@gmail.com · MIT License
+# https://github.com/ZodiacDog/CadenceGate · contributor: Korg (AI assistant)
+# ═══════════════════════════════════════════════════════════════
+
+# ── inputs from the gate (one line per verdict that is true) ──
+R9 = state.compare_and_swap(R2, expected=0, new=1)
+
+# ── route ──
+if R3: goto tarpit
+if R4: goto tarpit
+if R1: goto fast_path
+if R2: goto pow_pass else: goto challenge
+
+fast_path:
+R9 = state.compare_and_swap(R10, expected=0, new=1)
+yield R10
+halt
+
+pow_pass:
+R9 = state.compare_and_swap(R10, expected=0, new=2)
+yield R10
+halt
+
+tarpit:
+R9 = state.compare_and_swap(R10, expected=0, new=3)
+yield R10
+halt
+
+challenge:
+R9 = state.compare_and_swap(R10, expected=0, new=4)
+yield R10
+halt

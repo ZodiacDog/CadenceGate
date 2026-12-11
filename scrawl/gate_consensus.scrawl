@@ -1,0 +1,33 @@
+# ═══════════════════════════════════════════════════════════════
+# CadenceGate v1 · three gate nodes agree to tarpit a client
+#
+# When one gate node sees a client fail repeatedly, it proposes that
+# every node route that client to the tarpit. Nodes 0 and 1 approve,
+# node 2 rejects; with a 0.66 quorum, 2 of 3 is enough and the
+# proposal commits. The frame yields 1 (committed) or 0 (rejected).
+#
+# Proposal 7 = "tarpit client" (the client id travels beside the frame
+# in the gate's own message; SCRAWL carries the agreement itself).
+#
+# Author: Michael L. McKnight (ML) · ML Innovations Research Lab · 2026
+# Contact: ml.innovations.research.lab@gmail.com · MIT License
+# https://github.com/ZodiacDog/CadenceGate · contributor: Korg (AI assistant)
+# ═══════════════════════════════════════════════════════════════
+
+# ── authenticate the proposing node with the ML Identity chain ──
+CR0 = identity.derive(seed=0x7A6E, depth=8)
+R0 = identity.verify(CR0, R0)
+
+# ── propose to all three gate nodes, 66% quorum ──
+consensus.propose(proposal_7, data=R0, agents=[agent_0, agent_1, agent_2])
+consensus.quorum(proposal_7, threshold=0.66)
+
+# ── votes ──
+consensus.vote(proposal=7, agent=0, vote=APPROVE)
+consensus.vote(proposal=7, agent=1, vote=APPROVE)
+consensus.vote(proposal=7, agent=2, vote=REJECT)
+
+# ── commit and report ──
+R1 = consensus.commit(proposal_7)
+yield R1
+halt
