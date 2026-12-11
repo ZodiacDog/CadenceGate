@@ -32,10 +32,11 @@ static STOP: AtomicBool = AtomicBool::new(false);
 
 #[cfg(unix)]
 mod sig {
-    // std has no signal API and this crate has no dependencies, so the two libc
-    // calls are declared here. `signal` is in every Unix libc with this signature.
+    // std has no signal API and this crate has no dependencies, so libc's
+    // `signal` is declared here. Its handler argument is a C function pointer
+    // (`sighandler_t`); the previous handler it returns is not needed.
     extern "C" {
-        fn signal(signum: i32, handler: usize) -> usize;
+        fn signal(signum: i32, handler: extern "C" fn(i32)) -> usize;
     }
 
     /// Runs in signal context: it only stores to an atomic, which is async-signal-safe.
@@ -48,8 +49,8 @@ mod sig {
         // SAFETY: `on_signal` has the C ABI and signature `signal` expects, never
         // unwinds, and touches nothing but a static AtomicBool.
         unsafe { // code-cleaner: ignore[security/unsafe-block-detected-bypasses-rust-s-safety-guarantees]
-            signal(2, on_signal as usize);
-            signal(15, on_signal as usize);
+            signal(2, on_signal);
+            signal(15, on_signal);
         }
     }
 }

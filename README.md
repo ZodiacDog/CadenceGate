@@ -293,7 +293,7 @@ Local run of `./verify_all.sh` on December 11, 2026; every step exited 0, and CI
   Cleaner), the gate passes:
   - 15 of 20 files score 100/100;
   - the other 5 (Rust) have only LOW notes: `ai-unused-function` false positives on trait impls and
-    `#[test]` functions, and two FFI-boundary notes on the documented `signal()` declaration;
+    `#[test]` functions, and three FFI-boundary notes on the documented `signal()` declaration and handler;
   - every file is rated security A.
 - CI runs the released Code Cleaner as a gate on Python and SCRAWL, and as a report on the whole project.
 
