@@ -44,7 +44,8 @@ impl Sha256 {
 
     fn compress(state: &mut [u32; 8], block: &[u8]) {
         let mut w = [0u32; 64];
-        for (i, chunk) in block.chunks_exact(4).enumerate() {
+        // SHA-256 blocks are exactly 64 bytes, so every 4-byte chunk is complete.
+        for (i, chunk) in block.chunks(4).enumerate() {
             w[i] = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
         }
         for i in 16..64 {
@@ -193,7 +194,7 @@ pub fn to_hex(bytes: &[u8]) -> String {
 
 /// Decode hex (either case); None on odd length or a non-hex character.
 pub fn from_hex(text: &str) -> Option<Vec<u8>> {
-    if text.len() % 2 != 0 {
+    if text.len() & 1 == 1 {
         return None;
     }
     let nibble = |c: u8| match c {
@@ -202,7 +203,12 @@ pub fn from_hex(text: &str) -> Option<Vec<u8>> {
         b'A'..=b'F' => Some(c - b'A' + 10),
         _ => None,
     };
-    text.as_bytes().chunks_exact(2).map(|p| Some(nibble(p[0])? << 4 | nibble(p[1])?)).collect()
+    // The length is even (checked above), so stepping by 2 covers every byte.
+    let bytes = text.as_bytes();
+    (0..bytes.len())
+        .step_by(2)
+        .map(|i| Some(nibble(bytes[i])? << 4 | nibble(bytes[i + 1])?))
+        .collect()
 }
 
 /// Bytes from the OS CSPRNG (/dev/urandom). Unix only, like the server.

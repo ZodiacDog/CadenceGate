@@ -498,7 +498,7 @@ fn send_challenge(sh: &Shared, stream: &mut TcpStream, client: &str, status: u16
     let ch = sh
         .gate
         .mint_challenge(bits, sh.config.challenge_ttl, now_unix(), None)
-        .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+        .map_err(io::Error::other)?;
     sh.stats.challenges.fetch_add(1, Ordering::Relaxed);
     let header = ch.to_header();
     let mut body = format!("{{\"challenge\":{},\"header\":\"{}\"", ch.to_json(), header);
@@ -767,12 +767,12 @@ fn service(sh: &Shared, conn: &mut TarpitConn, now: Instant, write_timeout: Dura
         let _ = conn.flush();
         return None;
     }
-    if conn.stalled_since.map_or(false, |t| now - t > write_timeout) {
+    if conn.stalled_since.is_some_and(|t| now - t > write_timeout) {
         return None;
     }
     if conn.pending.is_empty() {
         let n = sh.config.chunk_bytes;
-        let filler = &to_hex(&random_bytes((n + 1) / 2))[..n];
+        let filler = &to_hex(&random_bytes(n.div_ceil(2)))[..n];
         conn.pending.extend_from_slice(format!("{:x}\r\n{}\r\n", n, filler).as_bytes());
         sh.stats.tarpit_bytes.fetch_add(n as u64, Ordering::Relaxed);
     }

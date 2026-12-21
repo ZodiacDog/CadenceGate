@@ -135,7 +135,7 @@ impl Profile {
             Kind::Stutter([bn, bms, pause, tn, tms]) => {
                 let mut v = vec![*bms; *bn as usize];
                 v.push(*pause);
-                v.extend(std::iter::repeat(*tms).take(*tn as usize));
+                v.extend(std::iter::repeat_n(*tms, *tn as usize));
                 Some(v)
             }
             Kind::Custom(d) => Some(d.clone()),
